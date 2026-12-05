@@ -31,5 +31,5 @@ document.addEventListener('mousemove', (e) => {
     const xMove = (xPercent - 0.5) * intensity; // 0.5 for offset
     const yMove = (yPercent - 0.5) * intensity;
 
-    bg.style.transform = `scale(1.1) translate(${-xMove}px, ${-yMove}px)`;
+    bg.style.transform = `translate(${-xMove}px, ${-yMove}px)`;
 });

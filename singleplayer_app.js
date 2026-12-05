@@ -122,7 +122,7 @@ const mcApp = document.getElementById('mc-app');
 // This makes that modes buttons functionalbe ;-;
 document.querySelectorAll('.mc-btn[data-mode]').forEach( btn => {
     btn.addEventListener('click', () => {
-        document.querySelectorAll('.mc-btn[data-mode').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.mc-btn[data-mode]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         S.mode = btn.dataset.mode;
         S.modeVal = parseInt(btn.dataset.val);
@@ -136,6 +136,7 @@ function initTest() {
     wordLineMap = [];
     lineYMap = [];
     currentScrollLine = 0;
+    let scrollY = 0
     S = {
         mode: S.mode,
         modeVal: S.modeVal,
@@ -158,10 +159,11 @@ function initTest() {
     timeEl.textContent = S.mode === 'time'? S.modeVal: '-';
     timerWrap.style.display = S.mode === 'time'? 'flex': 'none';
     progressFill.style.width = '0%';
-    // resultScreen.classList.remove('show');  // hides the result and typing screen shows
+    resultScreen.classList.remove('show');  // hides the result and typing screen shows
     mcApp.style.display = 'block';
     hiddenInput.value = '';
     wordsWrap.style.transform = 'translateY(0)';
+    caretEl.classList.add('blink');
     requestAnimationFrame( () => requestAnimationFrame( () => {
         measureLines();
         positionCaret();
@@ -195,6 +197,7 @@ function getWordEl(wi) {
 let wordLineMap = [];
 let lineYMap = [];
 let currentScrollLine = 0;
+let scrollY = 0;
 
 // for measuring each word's line index using offsetTop :D
 function measureLines() {
@@ -219,7 +222,8 @@ function syncScroll() {
     const line = wordLineMap[S.currentWord] ?? 0;
     if (line !== currentScrollLine) {
         currentScrollLine = line;
-        wordsWrap.style.transform = `translateY(${-(lineYMap[line] ?? 0)}px)`;
+        scrollY = lineYMap[Math.max(line - 1, 0)] ?? 0;
+        wordsWrap.style.transform = `translateY(${-scrollY}px)`;
     }
     requestAnimationFrame(positionCaret);
 }
@@ -254,17 +258,16 @@ function positionCaret() {
         return;
     }
 
-    const wr = wordDisplay.getBoundingClientRect();
+    const wr = wordsWrap.getBoundingClientRect();
     const r = refEl.getBoundingClientRect();
-    const x = afterRef ? (r.left - wr.left + r.width): (r.left - wr.left);
+    const x = (afterRef ? r.right : r.left) - wr.left + wordsWrap.offsetLeft;
     caretEl.style.height = r.height * 0.75 + 'px';
-    const y = r.top - wr.top + (r.height * 0.125);
+    const y = r.top - wr.top + wordsWrap.offsetTop - scrollY + r.height * 0.125;
 
     caretEl.style.left = x + 'px';
     caretEl.style.top = y + 'px';
     caretEl.style.opacity = '1';
     caretEl.classList.add('active');
-    caretEl.classList.add('blink'); 
 }
 
 // I WIPPED scrollToLine thingy :( sorry.. mr scrollToLine()! you did a great job 🫡
@@ -409,6 +412,10 @@ function finishTest() {
         return;
     }
 
+    if (S.currentLetters.length) {
+        S.typed[S.currentWord] = S.currentLetters.slice();
+    }
+
     S.finished = true;
     clearInterval(S.timerInterval);
     hiddenInput.blur();
@@ -436,7 +443,7 @@ function finishTest() {
     setTimeout(() => {
         mcApp.style.display = 'none';
         resultScreen.classList.add('show');
-    }, 300);
+    }, 700);
 }
 
 // STARTS THE TESTTTT
@@ -469,6 +476,7 @@ function handleInput() {
     if (S.finished) {
         return;
     }
+    startTest();
 
     caretEl.classList.remove('blink');
     clearTimeout(S.blinkTimeout);
@@ -485,7 +493,9 @@ function handleInput() {
 
         S.typed[wi] = S.currentLetters.slice();
         S.totalKS++;
-        S.correctKS++;
+        if (S.currentLetters.join('') === word) {
+            S.correctKS++;
+        }
 
         updateCompletedWord(wi);
 
@@ -519,21 +529,11 @@ function handleInput() {
 }
 
 function handleKeyDown(e) {
-    if (S.finished) {
-        if (e.key === 'Tab' || e.key === 'Enter') {
-            e.preventDefault();
-            initTest();
-        }
-        return;
-    }
+    if (S.finished) return;
 
     caretEl.classList.remove('blink');
     clearTimeout(S.blinkTimeout);
     S.blinkTimeout = setTimeout(() => caretEl.classList.add('blink'), 500);
-
-    if (!S.started && e.key.length === 1) {
-        startTest();
-    }
 
     if (e.key === 'Backspace' && hiddenInput.value === '' && S.currentWord > 0) {
         e.preventDefault();
@@ -545,10 +545,6 @@ function handleKeyDown(e) {
         hiddenInput.value = S.currentLetters.join('');
         updateLetterDisplay();
         syncScroll();
-    }
-    if (e.key === 'Tab') {
-        e.preventDefault();
-        initTest();
     }
 }
 
@@ -562,6 +558,11 @@ hiddenInput.addEventListener('input', handleInput);
 hiddenInput.addEventListener('keydown', handleKeyDown);
 
 document.addEventListener('keydown', e => {
+    if (e.key === 'Tab' || (S.finished && e.key === 'Enter')) {
+        e.preventDefault();
+        initTest();
+        return;
+    }
     if (e.target === hiddenInput) return;
     if (e.key.length === 1 || e.key === 'Backspace') {
         hiddenInput.focus();
@@ -571,3 +572,12 @@ document.addEventListener('keydown', e => {
 
 // runs the initilization thigny
 initTest();
+
+function remeasure() {
+    measureLines();
+    currentScrollLine = -1;
+    positionCaret();
+}
+
+document.fonts.ready.then(remeasure)
+window.addEventListener('resize', remeasure)
