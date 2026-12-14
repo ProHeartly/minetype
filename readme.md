@@ -36,3 +36,21 @@ $$\text{WPM} = \frac{\text{Total Correct Characters} / 5}{\text{Elapsed Time in 
 
 There is also a page which opens if you press other thing instead of single-player:
 ![alt text](image-5.png)
+
+## How to play:
+
+Just visit **[this](https://proheartly.github.io/minetype/)**. And you are ready to go!!
+
+### Controls:
+* Just normal keyboard for typing.
+* tab for respawn aka restart/refresh.
+
+## Local setupsss
+
+Due to it being just plain html css and js, you can just host it locally in few stepsss:
+* clone the repo: `https://github.com/ProHeartly/minetype.git`
+* setup any local hosting like python server or any other service. For python, `python -m http.server` (on the same directory as the code)
+* visit ` http://localhost:8000`
+
+## AI-disclosure:
+I have used minimal AI on this project rather I treated this as my learning project.. I did use AI here and there for bugs which I couldn't fix for a long period of time!
